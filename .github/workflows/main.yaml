@@ -1,0 +1,43 @@
+
+name: Main workflow
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  security-events: write
+  actions: read
+
+jobs:
+  allow-to-merge:
+    name: Allow To Merge
+    if: github.event_name == 'pull_request'
+    uses: ImpressicoTraining/common-workflows/.github/workflows/allow-to-merge.yaml@main
+    permissions:
+      contents: read
+      pull-requests: read
+
+  codeql-analysis:
+    name: CodeQL JavaScript Analysis
+    uses: ImpressicoTraining/common-workflows/.github/workflows/codeql-analysis.yaml@main
+    with:
+      language: javascript-typescript
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
