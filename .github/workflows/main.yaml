@@ -40,3 +40,20 @@ jobs:
       contents: read
       security-events: write
       actions: read
+
+
+  react-node-unit-tests:
+    name: React Node Unit Tests
+    uses: ImpressicoTraining/common-workflows/.github/workflows/unit-tests.yaml@main
+    with:
+      application: React-Node
+
+      setup_command: |
+        npm ci
+
+      test_command: |
+        npm run test:coverage:backend --workspace=backend -- --coverageThreshold='{"branches":75,"functions":75,"lines":75,"statements":75}'
+        npm run test:coverage:frontend --workspace=frontend -- --coverage.thresholds.branches=75 --coverage.thresholds.functions=75 --coverage.thresholds.lines=75 --coverage.thresholds.statements=75
+
+    permissions:
+      contents: read
