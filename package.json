@@ -1,3 +1,4 @@
+
 {
   "name": "fullstack-app",
   "version": "1.0.0",
@@ -21,7 +22,7 @@
     "test:backend": "npm run test --workspace=backend",
     "test:frontend": "npm run test --workspace=frontend",
     "test:watch": "concurrently \"npm run test:watch --workspace=backend\" \"npm run test:watch --workspace=frontend\"",
-    "test:coverage": "npm run test:coverage:backend && npm run test:coverage:frontend",
+    "test:coverage": "npm run test:coverage:backend; backend_status=$?; npm run test:coverage:frontend; frontend_status=$?; test $backend_status -eq 0 -a $frontend_status -eq 0",
     "test:coverage:backend": "npm run test:coverage --workspace=backend",
     "test:coverage:frontend": "npm run test:coverage --workspace=frontend",
     "lint": "npm run lint:backend && npm run lint:frontend",
