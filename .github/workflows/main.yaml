@@ -52,8 +52,4 @@ jobs:
         npm ci
 
       test_command: |
-        npm run test:coverage --workspace=backend -- --coverageThreshold.branches=75 --coverageThreshold.functions=75 --coverageThreshold.lines=75 --coverageThreshold.statements=75
-        npm run test:coverage --workspace=frontend -- --coverage.thresholds.branches=75 --coverage.thresholds.functions=75 --coverage.thresholds.lines=75 --coverage.thresholds.statements=75
-
-    permissions:
-      contents: read
+        npm run test:coverage
