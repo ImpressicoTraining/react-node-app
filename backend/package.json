@@ -57,7 +57,7 @@
     "socket.io": "^4.7.4",
     "stopword": "^2.0.8",
     "string-similarity": "^4.0.4",
-    "uuid": "^9.0.1",
+    "uuid": "^14.0.3",
     "winston": "^3.11.0"
   },
   "devDependencies": {
