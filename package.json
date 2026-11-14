@@ -21,7 +21,7 @@
     "test:backend": "npm run test --workspace=backend",
     "test:frontend": "npm run test --workspace=frontend",
     "test:watch": "concurrently \"npm run test:watch --workspace=backend\" \"npm run test:watch --workspace=frontend\"",
-    "test:coverage": "npm run test:coverage:backend && npm run test:coverage:frontend",
+    "test:coverage": "npm run test:coverage:backend; backend_status=$?; npm run test:coverage:frontend; frontend_status=$?; if [ $backend_status -ne 0 ] || [ $frontend_status -ne 0 ]; then exit 1; fi"
     "test:coverage:backend": "npm run test:coverage --workspace=backend",
     "test:coverage:frontend": "npm run test:coverage --workspace=frontend",
     "lint": "npm run lint:backend && npm run lint:frontend",
