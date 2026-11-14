@@ -1,3 +1,4 @@
+
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -18,6 +19,7 @@ export default defineConfig({
       '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build}.config.*'
     ],
     coverage: {
+      enabled: true,
       provider: 'v8',
       reporter: ['text', 'text-summary', 'html', 'lcov', 'json'],
       reportsDirectory: './coverage',
@@ -70,13 +72,16 @@ export default defineConfig({
     testTimeout: 10000,
     hookTimeout: 10000,
     teardownTimeout: 1000,
+
     // Debugging
     logHeapUsage: true,
+
     // Reporter settings
     reporter: ['verbose', 'junit'],
     outputFile: {
       junit: './coverage/junit.xml'
     },
+
     // Watch settings
     watchExclude: [
       '**/node_modules/**',
