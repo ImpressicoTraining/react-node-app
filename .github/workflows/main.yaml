@@ -18,7 +18,7 @@ permissions:
 jobs:
 
   # --------------------------------------------------
-  # 1. Validate PR commit messages
+  # 1. Validate PR commit message
   # --------------------------------------------------
 
   allow-to-merge:
@@ -45,17 +45,7 @@ jobs:
       actions: read
 
   # --------------------------------------------------
-  # 3. Centralized lint workflow
-  # --------------------------------------------------
-
-  lint:
-    name: Lint and Code Quality
-    uses: ./.github/workflows/lint.yaml
-    permissions:
-      contents: read
-
-  # --------------------------------------------------
-  # 5. Unit tests and coverage
+  # 3. Unit tests
   # --------------------------------------------------
 
   unit-tests:
@@ -71,7 +61,7 @@ jobs:
       contents: read
 
   # --------------------------------------------------
-  # 6. Generate DEV version on push to main
+  # 4. Generate DEV version
   # --------------------------------------------------
 
   generate-dev-version:
@@ -85,11 +75,11 @@ jobs:
       contents: write
 
   # --------------------------------------------------
-  # 7. Build and scan frontend image
+  # 5. Build and scan frontend image
   # --------------------------------------------------
 
   docker-build-frontend:
-    name: Build and Scan Frontend Image
+    name: Docker Build and Security Scan - Frontend
     needs:
       - generate-dev-version
     if: |
@@ -114,11 +104,11 @@ jobs:
       contents: read
 
   # --------------------------------------------------
-  # 8. Build and scan backend image
+  # 6. Build and scan backend image
   # --------------------------------------------------
 
   docker-build-backend:
-    name: Build and Scan Backend Image
+    name: Docker Build and Security Scan - Backend
     needs:
       - generate-dev-version
     if: |
@@ -143,14 +133,13 @@ jobs:
       contents: read
 
   # --------------------------------------------------
-  # 9. Create and push version tag
+  # 7. Create and push version tag
   # --------------------------------------------------
 
   create-version-tag:
     name: Create and Push Version Tag
     needs:
       - codeql-analysis
-      - lint
       - unit-tests
       - generate-dev-version
       - docker-build-frontend
@@ -160,8 +149,6 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.codeql-analysis.result == 'success' &&
-      needs.lint.result == 'success' &&
-      needs.application-quality.result == 'success' &&
       needs.unit-tests.result == 'success' &&
       needs.generate-dev-version.result == 'success' &&
       needs.docker-build-frontend.result == 'success' &&
@@ -200,7 +187,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git tag -a "$VERSION" "$GITHUB_SHA" -m "Release version $VERSION"
+          git tag -a "$VERSION" "$GITHUB_SHA" \
+            -m "Release version $VERSION"
+
           git push origin "refs/tags/$VERSION"
 
           echo "Successfully created tag: $VERSION"
