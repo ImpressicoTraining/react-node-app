@@ -348,7 +348,6 @@ jobs:
       - get-build-metadata
       - publish-frontend
       - publish-backend
-      - publish-helm-chart
     runs-on: ubuntu-latest
 
     permissions:
@@ -403,6 +402,7 @@ jobs:
       - get-build-metadata
       - publish-frontend
       - publish-backend
+      - publish-helm-chart
     runs-on: ubuntu-latest
 
     steps:
