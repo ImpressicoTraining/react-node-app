@@ -11,6 +11,9 @@ on:
 
   workflow_dispatch:
 
+  schedule:
+    - cron: '0 0 * * 0'
+
 permissions:
   contents: read
   pull-requests: read
@@ -84,8 +87,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run ESLint
-        run: npm run lint
+      - name: Lint backend with legacy ESLint configuration
+        env:
+          ESLINT_USE_FLAT_CONFIG: "false"
+        run: npm run lint:backend
+
+      - name: Lint frontend with flat ESLint configuration
+        run: npm run lint:frontend
 
       - name: Run TypeScript checks
         run: npm run typecheck
