@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for Fullstack Frontend
 # Base image with specific Node.js version for consistency
-FROM node:20.11.1-alpine AS base
+FROM node:22-alpine AS base
 
 # Install security updates and required system dependencies
 RUN apk update && apk upgrade && \
@@ -18,7 +18,10 @@ RUN addgroup -g 1001 -S nodejs && \
 WORKDIR /app
 
 # Copy package files first for better layer caching
+# Copy root and workspace manifests first so npm ci installs each workspace's dependencies.
 COPY package*.json ./
+COPY frontend/package.json ./frontend/package.json
+COPY backend/package.json ./backend/package.json
 
 # Development stage for local development with hot reload
 FROM base AS development
