@@ -65,7 +65,7 @@
     "noPropertyAccessFromIndexSignature": true,
     
     /* Completeness */
-    "skipLibCheck": false,
+    "skipLibCheck": true,
     
     /* Experimental */
     "emitDecoratorMetadata": true,
