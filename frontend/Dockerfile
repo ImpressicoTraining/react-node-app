@@ -62,12 +62,10 @@ RUN apk update && apk upgrade && \
     apk add --no-cache curl && \
     rm -rf /var/cache/apk/*
 
-# Create nginx user for consistency
-RUN addgroup -g 101 -S nginx-app && \
-    adduser -S nginx-app -u 101 -G nginx-app
+# Reuse the nginx user and group already provided by the official Nginx image.
 
 # Copy built assets from builder stage
-COPY --from=builder --chown=nginx-app:nginx-app /app/dist /usr/share/nginx/html
+COPY --from=builder --chown=nginx:nginx /app/dist /usr/share/nginx/html
 
 # Copy optimized nginx configuration
 COPY frontend/nginx.prod.conf /etc/nginx/conf.d/default.conf
@@ -76,15 +74,15 @@ COPY frontend/nginx.prod.conf /etc/nginx/conf.d/default.conf
 RUN rm -f /etc/nginx/conf.d/default.conf.orig
 
 # Set proper permissions
-RUN chown -R nginx-app:nginx-app /usr/share/nginx/html && \
-    chown -R nginx-app:nginx-app /var/cache/nginx && \
-    chown -R nginx-app:nginx-app /var/log/nginx && \
-    chown -R nginx-app:nginx-app /etc/nginx/conf.d && \
+RUN chown -R nginx:nginx /usr/share/nginx/html && \
+    chown -R nginx:nginx /var/cache/nginx && \
+    chown -R nginx:nginx /var/log/nginx && \
+    chown -R nginx:nginx /etc/nginx/conf.d && \
     touch /var/run/nginx.pid && \
-    chown -R nginx-app:nginx-app /var/run/nginx.pid
+    chown -R nginx:nginx /var/run/nginx.pid
 
 # Switch to non-root user
-USER nginx-app
+USER nginx
 
 # Expose port
 EXPOSE 8080

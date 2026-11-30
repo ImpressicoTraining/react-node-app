@@ -84,7 +84,11 @@ WORKDIR /app
 
 # Copy package files and install production dependencies only
 COPY package*.json ./
-RUN npm ci --only=production && npm cache clean --force
+# The root prepare/postinstall scripts install Husky for developer Git hooks.
+# They are not needed in the runtime image and Husky is a dev dependency.
+RUN npm pkg delete scripts.prepare scripts.postinstall && \
+    npm ci --omit=dev && \
+    npm cache clean --force
 
 # Copy built application from builder stage
 COPY --from=builder --chown=backend:nodejs /app/dist ./dist
