@@ -1,0 +1,355 @@
+name: Publish Workflow
+
+on:
+  push:
+    tags:
+      - '*-DEV.*'
+
+permissions:
+  contents: read
+  actions: read
+  packages: write
+  id-token: write
+
+jobs:
+
+  # --------------------------------------------------
+  # 1. Find and wait for the successful Main workflow
+  # --------------------------------------------------
+
+  find-main-run:
+    name: Find Successful Main Workflow Run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      actions: read
+      contents: read
+
+    outputs:
+      run_id: ${{ steps.find.outputs.run_id }}
+
+    steps:
+      - name: Find and wait for Main workflow completion
+        id: find
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const sleep = ms =>
+              new Promise(resolve => setTimeout(resolve, ms));
+
+            const maxAttempts = 36;
+            const delayMs = 10000;
+
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              core.info(`Checking Main workflow. Attempt ${attempt}/${maxAttempts}`);
+
+              const response = await github.rest.actions.listWorkflowRuns({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: "main.yaml",
+                head_sha: context.sha,
+                branch: "main",
+                per_page: 100
+              });
+
+              const runs = response.data.workflow_runs
+                .filter(run =>
+                  run.head_sha === context.sha &&
+                  run.head_branch === "main" &&
+                  run.event === "push"
+                )
+                .sort((a, b) =>
+                  new Date(b.created_at) - new Date(a.created_at)
+                );
+
+              if (runs.length > 0) {
+                const run = runs[0];
+
+                core.info(`Main workflow run ID: ${run.id}`);
+                core.info(`Status: ${run.status}`);
+                core.info(`Conclusion: ${run.conclusion}`);
+
+                if (run.status === "completed") {
+                  if (run.conclusion !== "success") {
+                    core.setFailed(
+                      `Main workflow did not succeed. Conclusion: ${run.conclusion}`
+                    );
+                    return;
+                  }
+
+                  core.setOutput("run_id", String(run.id));
+                  core.info(`Successful Main workflow found: ${run.id}`);
+                  return;
+                }
+              }
+
+              if (attempt < maxAttempts) {
+                core.info("Main workflow is not completed yet. Waiting 10 seconds.");
+                await sleep(delayMs);
+              }
+            }
+
+            core.setFailed(
+              "Timed out waiting for the Main workflow to complete successfully."
+            );
+
+  # --------------------------------------------------
+  # 2. Download and validate build metadata
+  # --------------------------------------------------
+
+  get-build-metadata:
+    name: Get Build Metadata
+    needs:
+      - find-main-run
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read
+      contents: read
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Download build metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-build-metadata
+          path: frontend-metadata
+          run-id: ${{ needs.find-main-run.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download backend build metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-build-metadata
+          path: backend-metadata
+          run-id: ${{ needs.find-main-run.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate generated versions and commits
+        id: version
+        shell: bash
+        env:
+          TAG_VERSION: ${{ github.ref_name }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          FRONTEND_FILE="frontend-metadata/version.txt"
+          BACKEND_FILE="backend-metadata/version.txt"
+
+          test -f "$FRONTEND_FILE"
+          test -f "$BACKEND_FILE"
+
+          FRONTEND_VERSION="$(sed -n 's/^version=//p' "$FRONTEND_FILE")"
+          FRONTEND_SHA="$(sed -n 's/^commit_sha=//p' "$FRONTEND_FILE")"
+
+          BACKEND_VERSION="$(sed -n 's/^version=//p' "$BACKEND_FILE")"
+          BACKEND_SHA="$(sed -n 's/^commit_sha=//p' "$BACKEND_FILE")"
+
+          if [[ "$FRONTEND_VERSION" != "$TAG_VERSION" || "$BACKEND_VERSION" != "$TAG_VERSION" ]]; then
+            echo "ERROR: Tag version does not match both image build metadata files."
+            exit 1
+          fi
+
+          if [[ "$FRONTEND_SHA" != "$SOURCE_SHA" || "$BACKEND_SHA" != "$SOURCE_SHA" ]]; then
+            echo "ERROR: Image build commit SHA does not match the tag commit."
+            exit 1
+          fi
+
+          if [[ ! "$TAG_VERSION" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+-DEV\.[0-9]+$ ]]; then
+            echo "ERROR: Invalid DEV version: $TAG_VERSION"
+            exit 1
+          fi
+
+          echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Validated frontend and backend metadata for $TAG_VERSION"
+
+  # --------------------------------------------------
+  # 3. Publish frontend image to GHCR
+  # --------------------------------------------------
+
+  publish-frontend:
+    name: Publish Frontend Image
+    needs:
+      - find-main-run
+      - get-build-metadata
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      id-token: write
+
+    steps:
+      - name: Download frontend image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: react-node-frontend-image
+          path: image-artifact
+          run-id: ${{ needs.find-main-run.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Load frontend image
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f image-artifact/image.tar
+          docker load --input image-artifact/image.tar
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish frontend image
+        id: push
+        shell: bash
+        env:
+          VERSION: ${{ needs.get-build-metadata.outputs.version }}
+          LOCAL_IMAGE: impressicotraining/react-node-frontend
+          GHCR_IMAGE: ghcr.io/impressicotraining/react-node-frontend
+        run: |
+          set -euo pipefail
+
+          docker tag "$LOCAL_IMAGE:$VERSION" "$GHCR_IMAGE:$VERSION"
+          docker push "$GHCR_IMAGE:$VERSION" 2>&1 | tee "$RUNNER_TEMP/push.log"
+
+          DIGEST="$(grep -oE 'digest: sha256:[a-f0-9]{64}' "$RUNNER_TEMP/push.log" | awk '{print $2}' | tail -n 1)"
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.0.0
+
+      - name: Sign frontend image
+        shell: bash
+        env:
+          IMAGE: ghcr.io/impressicotraining/react-node-frontend
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+
+      - name: Verify frontend signature
+        shell: bash
+        env:
+          IMAGE: ghcr.io/impressicotraining/react-node-frontend
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-identity "https://github.com/ImpressicoTraining/react-node-app/.github/workflows/publish.yaml@refs/heads/ci/add-main-publish-workflows" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+
+  # --------------------------------------------------
+  # 4. Publish backend image to GHCR
+  # --------------------------------------------------
+
+  publish-backend:
+    name: Publish Backend Image
+    needs:
+      - find-main-run
+      - get-build-metadata
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      id-token: write
+
+    steps:
+      - name: Download backend image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: react-node-backend-image
+          path: image-artifact
+          run-id: ${{ needs.find-main-run.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Load backend image
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f image-artifact/image.tar
+          docker load --input image-artifact/image.tar
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish backend image
+        id: push
+        shell: bash
+        env:
+          VERSION: ${{ needs.get-build-metadata.outputs.version }}
+          LOCAL_IMAGE: impressicotraining/react-node-backend
+          GHCR_IMAGE: ghcr.io/impressicotraining/react-node-backend
+        run: |
+          set -euo pipefail
+
+          docker tag "$LOCAL_IMAGE:$VERSION" "$GHCR_IMAGE:$VERSION"
+          docker push "$GHCR_IMAGE:$VERSION" 2>&1 | tee "$RUNNER_TEMP/push.log"
+
+          DIGEST="$(grep -oE 'digest: sha256:[a-f0-9]{64}' "$RUNNER_TEMP/push.log" | awk '{print $2}' | tail -n 1)"
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.0.0
+
+      - name: Sign backend image
+        shell: bash
+        env:
+          IMAGE: ghcr.io/impressicotraining/react-node-backend
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+
+      - name: Verify backend signature
+        shell: bash
+        env:
+          IMAGE: ghcr.io/impressicotraining/react-node-backend
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          set -euo pipefail
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-identity "https://github.com/ImpressicoTraining/react-node-app/.github/workflows/publish.yaml@refs/heads/ci/add-main-publish-workflows" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+
+  # --------------------------------------------------
+  # 5. Publishing summary
+  # --------------------------------------------------
+
+  publish-summary:
+    name: Publishing Summary
+    needs:
+      - get-build-metadata
+      - publish-frontend
+      - publish-backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Display publishing summary
+        shell: bash
+        env:
+          VERSION: ${{ needs.get-build-metadata.outputs.version }}
+        run: |
+          {
+            echo "## React/Node Image Publishing"
+            echo ""
+            echo "| Image | Registry | Tag |"
+            echo "|---|---|---|"
+            echo "| Frontend | ghcr.io/impressicotraining/react-node-frontend | $VERSION |"
+            echo "| Backend | ghcr.io/impressicotraining/react-node-backend | $VERSION |"
+            echo ""
+            echo "Both images were published and their Cosign signatures were verified."
+            echo "Helm chart publishing is not configured because this repository currently has no chart directory."
+          } >> "$GITHUB_STEP_SUMMARY"
