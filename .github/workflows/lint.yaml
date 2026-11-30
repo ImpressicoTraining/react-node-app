@@ -1,7 +1,15 @@
 name: Lint Workflow
 
 on:
-  workflow_call:
+  pull_request:
+    branches:
+      - main
+
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,8 +32,7 @@ jobs:
 
       github_actions_lint: true
 
-      # Helm lint is intentionally disabled until a Helm chart
-      # (Chart.yaml, values.yaml and templates/) is added.
+      # Enable Helm lint when the repository has a Helm chart.
       helm_lint: false
     permissions:
       contents: read
