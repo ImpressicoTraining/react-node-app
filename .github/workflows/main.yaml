@@ -11,9 +11,6 @@ on:
 
   workflow_dispatch:
 
-  schedule:
-    - cron: '0 0 * * 0'
-
 permissions:
   contents: read
   pull-requests: read
@@ -48,58 +45,14 @@ jobs:
       actions: read
 
   # --------------------------------------------------
-  # 3. Repository and Dockerfile linting
+  # 3. Centralized lint workflow
   # --------------------------------------------------
 
   lint:
-    name: YAML, Dockerfile and Actions Lint
-    uses: ImpressicoTraining/common-workflows/.github/workflows/lint.yaml@main
-    with:
-      yaml_lint: true
-      yaml_paths: ".github/workflows"
-
-      dockerfile_lint: true
-      dockerfile_paths: "frontend/Dockerfile backend/Dockerfile"
-
-      github_actions_lint: true
+    name: Lint and Code Quality
+    uses: ./.github/workflows/lint.yaml
     permissions:
       contents: read
-
-  # --------------------------------------------------
-  # 4. Frontend and backend code quality
-  # --------------------------------------------------
-
-  application-quality:
-    name: ESLint, TypeScript and Formatting
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Lint backend with legacy ESLint configuration
-        env:
-          ESLINT_USE_FLAT_CONFIG: "false"
-        run: npm run lint:backend
-
-      - name: Lint frontend with flat ESLint configuration
-        run: npm run lint:frontend
-
-      - name: Run TypeScript checks
-        run: npm run typecheck
-
-      - name: Check formatting
-        run: npm run format:check
 
   # --------------------------------------------------
   # 5. Unit tests and coverage
@@ -198,7 +151,6 @@ jobs:
     needs:
       - codeql-analysis
       - lint
-      - application-quality
       - unit-tests
       - generate-dev-version
       - docker-build-frontend
