@@ -339,7 +339,62 @@ jobs:
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
   # --------------------------------------------------
-  # 5. Publishing summary
+  # 5. Package and publish the Helm chart
+  # --------------------------------------------------
+
+  publish-helm-chart:
+    name: Package and Publish Helm Chart
+    needs:
+      - get-build-metadata
+      - publish-frontend
+      - publish-backend
+      - publish-helm-chart
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout application repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Checkout common workflows
+        uses: actions/checkout@v7
+        with:
+          repository: ImpressicoTraining/common-workflows
+          ref: main
+          path: common-workflows
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+
+      - name: Package Helm chart
+        shell: bash
+        env:
+          VERSION: ${{ needs.get-build-metadata.outputs.version }}
+          CHART_PATH: Kubernetes
+        run: |
+          set -euo pipefail
+          bash common-workflows/scripts/publish_Charts.sh package
+
+      - name: Publish Helm chart to GHCR
+        shell: bash
+        env:
+          VERSION: ${{ needs.get-build-metadata.outputs.version }}
+          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHART_PACKAGE: chart-package
+        run: |
+          set -euo pipefail
+          bash common-workflows/scripts/publish_Charts.sh publish
+
+  # --------------------------------------------------
+  # 6. Publishing summary
   # --------------------------------------------------
 
   publish-summary:
@@ -363,7 +418,8 @@ jobs:
             echo "|---|---|---|"
             echo "| Frontend | ghcr.io/impressicotraining/react-node-frontend | $VERSION |"
             echo "| Backend | ghcr.io/impressicotraining/react-node-backend | $VERSION |"
+            echo "| Helm chart | ghcr.io/impressicotraining/charts/react-node-app | $VERSION |"
             echo ""
             echo "Both images were published and their Cosign signatures were verified."
-            echo "Helm chart publishing is not configured because this repository currently has no chart directory."
+            echo "The Helm chart was packaged, linted, and published to GHCR as an OCI artifact."
           } >> "$GITHUB_STEP_SUMMARY"

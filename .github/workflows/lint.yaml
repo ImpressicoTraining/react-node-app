@@ -39,8 +39,8 @@ jobs:
           docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$FILE"
         done
 
-      # Enable Helm lint when the repository has a Helm chart.
-      helm_lint: false
+      helm_lint: true
+      helm_chart_paths: Kubernetes
     permissions:
       contents: read
 

@@ -70,7 +70,7 @@ RUN addgroup -g 101 -S nginx-app && \
 COPY --from=builder --chown=nginx-app:nginx-app /app/dist /usr/share/nginx/html
 
 # Copy optimized nginx configuration
-COPY nginx.prod.conf /etc/nginx/conf.d/default.conf
+COPY frontend/nginx.prod.conf /etc/nginx/conf.d/default.conf
 
 # Remove default nginx config
 RUN rm -f /etc/nginx/conf.d/default.conf.orig
