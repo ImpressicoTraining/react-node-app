@@ -36,7 +36,7 @@ jobs:
         for FILE in frontend/Dockerfile backend/Dockerfile; do
           test -f "$FILE"
           echo "Linting $FILE"
-          docker run --rm -i hadolint/hadolint --failure-threshold error - < "$FILE"
+          docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$FILE"
         done
 
       # Enable Helm lint when the repository has a Helm chart.
