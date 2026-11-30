@@ -19,7 +19,6 @@ module.exports = {
     'plugin:import/typescript',
     'plugin:security/recommended-legacy',
     'plugin:node/recommended',
-    'prettier',
   ],
   root: true,
   env: {
