@@ -32,7 +32,7 @@ jobs:
     steps:
       - name: Find and wait for Main workflow completion
         id: find
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const sleep = ms =>
@@ -114,7 +114,7 @@ jobs:
 
     steps:
       - name: Download frontend build metadata
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: frontend-build-metadata
           path: frontend-metadata
@@ -122,7 +122,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download backend build metadata
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: backend-build-metadata
           path: backend-metadata
@@ -195,7 +195,7 @@ jobs:
 
     steps:
       - name: Download frontend image artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: react-node-frontend-image
           path: image-artifact
@@ -210,7 +210,7 @@ jobs:
           docker load --input image-artifact/image.tar
 
       - name: Login to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -276,7 +276,7 @@ jobs:
 
     steps:
       - name: Download backend image artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: react-node-backend-image
           path: image-artifact
@@ -291,7 +291,7 @@ jobs:
           docker load --input image-artifact/image.tar
 
       - name: Login to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
