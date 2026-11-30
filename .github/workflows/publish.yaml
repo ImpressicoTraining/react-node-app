@@ -113,7 +113,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
-      - name: Download build metadata
+      - name: Download frontend build metadata
         uses: actions/download-artifact@v4
         with:
           name: frontend-build-metadata
@@ -146,7 +146,6 @@ jobs:
 
           FRONTEND_VERSION="$(sed -n 's/^version=//p' "$FRONTEND_FILE")"
           FRONTEND_SHA="$(sed -n 's/^commit_sha=//p' "$FRONTEND_FILE")"
-
           BACKEND_VERSION="$(sed -n 's/^version=//p' "$BACKEND_FILE")"
           BACKEND_SHA="$(sed -n 's/^commit_sha=//p' "$BACKEND_FILE")"
 
@@ -167,6 +166,15 @@ jobs:
 
           echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"
           echo "Validated frontend and backend metadata for $TAG_VERSION"
+
+      - name: Display build metadata
+        shell: bash
+        run: |
+          echo "Frontend metadata:"
+          cat frontend-metadata/version.txt
+          echo ""
+          echo "Backend metadata:"
+          cat backend-metadata/version.txt
 
   # --------------------------------------------------
   # 3. Publish frontend image to GHCR
@@ -222,7 +230,10 @@ jobs:
           docker push "$GHCR_IMAGE:$VERSION" 2>&1 | tee "$RUNNER_TEMP/push.log"
 
           DIGEST="$(grep -oE 'digest: sha256:[a-f0-9]{64}' "$RUNNER_TEMP/push.log" | awk '{print $2}' | tail -n 1)"
-          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          if [[ ! "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "ERROR: Could not extract frontend image digest."
+            exit 1
+          fi
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
       - name: Install Cosign
@@ -243,7 +254,7 @@ jobs:
         run: |
           set -euo pipefail
           cosign verify "$IMAGE@$DIGEST" \
-            --certificate-identity "https://github.com/ImpressicoTraining/react-node-app/.github/workflows/publish.yaml@refs/heads/ci/add-main-publish-workflows" \
+            --certificate-identity-regexp '^https://github\.com/ImpressicoTraining/react-node-app/\.github/workflows/publish\.yaml@refs/tags/[0-9]{4}\.[0-9]+\.[0-9]+-DEV\.[0-9]+$' \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
   # --------------------------------------------------
@@ -300,7 +311,10 @@ jobs:
           docker push "$GHCR_IMAGE:$VERSION" 2>&1 | tee "$RUNNER_TEMP/push.log"
 
           DIGEST="$(grep -oE 'digest: sha256:[a-f0-9]{64}' "$RUNNER_TEMP/push.log" | awk '{print $2}' | tail -n 1)"
-          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          if [[ ! "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "ERROR: Could not extract backend image digest."
+            exit 1
+          fi
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
       - name: Install Cosign
@@ -321,7 +335,7 @@ jobs:
         run: |
           set -euo pipefail
           cosign verify "$IMAGE@$DIGEST" \
-            --certificate-identity "https://github.com/ImpressicoTraining/react-node-app/.github/workflows/publish.yaml@refs/heads/ci/add-main-publish-workflows" \
+            --certificate-identity-regexp '^https://github\.com/ImpressicoTraining/react-node-app/\.github/workflows/publish\.yaml@refs/tags/[0-9]{4}\.[0-9]+\.[0-9]+-DEV\.[0-9]+$' \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 
   # --------------------------------------------------
