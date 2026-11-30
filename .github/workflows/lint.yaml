@@ -24,13 +24,15 @@ jobs:
     name: YAML, Dockerfile and GitHub Actions Lint
     uses: ImpressicoTraining/common-workflows/.github/workflows/lint.yaml@main
     with:
-      yaml_lint: true
-      yaml_paths: ".github/workflows"
+      yaml_lint: false
 
       dockerfile_lint: true
       dockerfile_paths: "frontend/Dockerfile backend/Dockerfile"
 
       github_actions_lint: true
+      custom_commands: |
+        python -m pip install yamllint
+        yamllint -d "{extends: relaxed, rules: {line-length: {max: 200}}}" --strict .github/workflows
 
       # Enable Helm lint when the repository has a Helm chart.
       helm_lint: false
