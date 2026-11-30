@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "react-node-app.fullname" . }}-backend-config
+  labels:
+    {{- include "react-node-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+data:
+  NODE_ENV: {{ .Values.backend.nodeEnv | quote }}
+  PORT: "5000"
+  DB_HOST: {{ .Values.database.host | quote }}
+  DB_PORT: {{ .Values.database.port | quote }}
+  DB_NAME: {{ .Values.database.name | quote }}
+  DB_USER: {{ .Values.database.user | quote }}
+  REDIS_HOST: {{ .Values.redis.host | quote }}
+  REDIS_PORT: {{ .Values.redis.port | quote }}
+  REDIS_DB: {{ .Values.redis.database | quote }}
+  FRONTEND_URL: {{ .Values.backend.frontendUrl | quote }}
+  CORS_ORIGINS: {{ .Values.backend.corsOrigins | quote }}

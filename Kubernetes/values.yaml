@@ -1,0 +1,73 @@
+nameOverride: ""
+fullnameOverride: ""
+
+imagePullSecrets: []
+
+frontend:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/impressicotraining/react-node-frontend
+    # Empty means use Chart.appVersion, which is set to the release tag by publish.yaml.
+    tag: ""
+    pullPolicy: IfNotPresent
+  service:
+    # The Nginx production config proxies API requests to http://backend:5000.
+    name: frontend
+    port: 80
+    targetPort: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+backend:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/impressicotraining/react-node-backend
+    tag: ""
+    pullPolicy: IfNotPresent
+  service:
+    # Keep this name as "backend": frontend/nginx.prod.conf uses backend:5000.
+    name: backend
+    port: 5000
+    targetPort: 5000
+  nodeEnv: production
+  frontendUrl: https://app.example.com
+  corsOrigins: https://app.example.com
+  existingSecret: react-node-app-secrets
+  # Optional additional environment entries, for provider-specific settings.
+  extraEnv: []
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+
+# PostgreSQL and Redis are external dependencies. This chart does not create
+# StatefulSets or persistent volumes for either service.
+database:
+  host: postgresql
+  port: 5432
+  name: ai_news_db
+  user: ai_news_user
+
+redis:
+  host: redis
+  port: 6379
+  database: 0
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: app.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []

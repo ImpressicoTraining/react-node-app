@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for Fullstack Backend API
 # Base image with specific Node.js version for consistency
-FROM node:20.11.1-alpine AS base
+FROM node:22-alpine AS base
 
 # Install security updates and required system dependencies
 RUN apk update && apk upgrade && \
@@ -20,8 +20,10 @@ RUN addgroup -g 1001 -S nodejs && \
 # Set working directory
 WORKDIR /app
 
-# Copy package files first for better layer caching
+# Copy root and workspace manifests first so npm ci installs each workspace's dependencies.
 COPY package*.json ./
+COPY frontend/package.json ./frontend/package.json
+COPY backend/package.json ./backend/package.json
 
 # Development stage for local development
 FROM base AS development
@@ -61,11 +63,8 @@ COPY --chown=backend:nodejs . .
 # Build the application
 RUN npm run build
 
-# Remove dev dependencies after build
-RUN npm ci --only=production && npm cache clean --force
-
 # Production stage
-FROM node:20.11.1-alpine AS production
+FROM node:22-alpine AS production
 
 # Install security updates and runtime dependencies
 RUN apk update && apk upgrade && \
@@ -82,9 +81,15 @@ RUN addgroup -g 1001 -S nodejs && \
 # Set working directory
 WORKDIR /app
 
-# Copy package files and install production dependencies only
+# Copy root and workspace manifests so npm can resolve the monorepo workspaces.
 COPY package*.json ./
-RUN npm ci --only=production && npm cache clean --force
+COPY frontend/package.json ./frontend/package.json
+COPY backend/package.json ./backend/package.json
+# The root prepare/postinstall scripts install Husky for developer Git hooks.
+# They are not needed in the runtime image and Husky is a dev dependency.
+RUN npm pkg delete scripts.prepare scripts.postinstall && \
+    npm ci --omit=dev && \
+    npm cache clean --force
 
 # Copy built application from builder stage
 COPY --from=builder --chown=backend:nodejs /app/dist ./dist

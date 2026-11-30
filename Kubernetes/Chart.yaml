@@ -1,0 +1,10 @@
+apiVersion: v2
+name: react-node-app
+description: Helm chart for the React frontend and Node.js backend
+type: application
+
+version: 0.1.0
+appVersion: "0.1.0"
+
+maintainers:
+  - name: Impressico DevOps Team

@@ -1,11 +1,9 @@
-name: Main workflow
+name: Main Workflow
 
 on:
   pull_request:
     branches:
       - main
-    branches-ignore:
-      - 'dependabot/**'
 
   push:
     branches:
@@ -16,10 +14,13 @@ on:
 permissions:
   contents: read
   pull-requests: read
-  security-events: write
-  actions: read
 
 jobs:
+
+  # --------------------------------------------------
+  # 1. Validate PR commit message
+  # --------------------------------------------------
+
   allow-to-merge:
     name: Allow To Merge
     if: github.event_name == 'pull_request'
@@ -28,9 +29,14 @@ jobs:
       contents: read
       pull-requests: read
 
+  # --------------------------------------------------
+  # 2. CodeQL and Semgrep analysis
+  # --------------------------------------------------
+
   codeql-analysis:
-    name: CodeQL JavaScript Analysis
+    name: CodeQL and Semgrep Analysis
     uses: ImpressicoTraining/common-workflows/.github/workflows/codeql-analysis.yaml@main
+    secrets: inherit
     with:
       language: javascript-typescript
     permissions:
@@ -38,15 +44,167 @@ jobs:
       security-events: write
       actions: read
 
+  # --------------------------------------------------
+  # 3. Unit tests
+  # --------------------------------------------------
 
-  react-node-unit-tests:
-    name: React Node Unit Tests
+  unit-tests:
+    name: Unit Tests and Coverage
     uses: ImpressicoTraining/common-workflows/.github/workflows/unit-tests.yaml@main
     with:
       application: React-Node
-
       setup_command: |
         npm ci
-
       test_command: |
         npm run test:coverage
+    permissions:
+      contents: read
+
+  # --------------------------------------------------
+  # 4. Generate DEV version
+  # --------------------------------------------------
+
+  generate-dev-version:
+    name: Generate DEV Version
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ImpressicoTraining/common-workflows/.github/workflows/generate-version.yaml@main
+    with:
+      minor: "0"
+      patch: "0"
+    permissions:
+      contents: write
+
+  # --------------------------------------------------
+  # 5. Build and scan frontend image
+  # --------------------------------------------------
+
+  docker-build-frontend:
+    name: Docker Build and Security Scan - Frontend
+    needs:
+      - generate-dev-version
+    if: |
+      always() &&
+      (
+        github.event_name == 'pull_request' ||
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          needs.generate-dev-version.result == 'success'
+        )
+      )
+    uses: ImpressicoTraining/common-workflows/.github/workflows/docker-build.yaml@main
+    with:
+      application: frontend
+      image_name: impressicotraining/react-node-frontend
+      image_tag: ${{ github.event_name == 'push' && needs.generate-dev-version.outputs.version || format('ci-{0}-{1}', github.run_number, github.sha) }}
+      upload_image_artifact: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      artifact_name: react-node-frontend-image
+    permissions:
+      contents: read
+
+  # --------------------------------------------------
+  # 6. Build and scan backend image
+  # --------------------------------------------------
+
+  docker-build-backend:
+    name: Docker Build and Security Scan - Backend
+    needs:
+      - generate-dev-version
+    if: |
+      always() &&
+      (
+        github.event_name == 'pull_request' ||
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' &&
+          needs.generate-dev-version.result == 'success'
+        )
+      )
+    uses: ImpressicoTraining/common-workflows/.github/workflows/docker-build.yaml@main
+    with:
+      application: backend
+      image_name: impressicotraining/react-node-backend
+      image_tag: ${{ github.event_name == 'push' && needs.generate-dev-version.outputs.version || format('ci-{0}-{1}', github.run_number, github.sha) }}
+      upload_image_artifact: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      artifact_name: react-node-backend-image
+    permissions:
+      contents: read
+
+  # --------------------------------------------------
+  # 7. Create and push version tag
+  # --------------------------------------------------
+
+  create-version-tag:
+    name: Create and Push Version Tag
+    needs:
+      - codeql-analysis
+      - unit-tests
+      - generate-dev-version
+      - docker-build-frontend
+      - docker-build-backend
+
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.codeql-analysis.result == 'success' &&
+      needs.unit-tests.result == 'success' &&
+      needs.generate-dev-version.result == 'success' &&
+      needs.docker-build-frontend.result == 'success' &&
+      needs.docker-build-backend.result == 'success'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout application repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          token: ${{ secrets.TAG_PUSH_TOKEN }}
+
+      - name: Create and push version tag
+        shell: bash
+        env:
+          VERSION: ${{ needs.generate-dev-version.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$VERSION" ]]; then
+            echo "ERROR: Generated version is empty."
+            exit 1
+          fi
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "ERROR: Tag already exists: $VERSION"
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git tag -a "$VERSION" "$GITHUB_SHA" \
+            -m "Release version $VERSION"
+
+          git push origin "refs/tags/$VERSION"
+
+          echo "Successfully created tag: $VERSION"
+
+      - name: Version tag summary
+        shell: bash
+        env:
+          VERSION: ${{ needs.generate-dev-version.outputs.version }}
+        run: |
+          {
+            echo "## Version Tag Created"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Version | $VERSION |"
+            echo "| Commit | $GITHUB_SHA |"
+            echo "| Branch | main |"
+          } >> "$GITHUB_STEP_SUMMARY"
