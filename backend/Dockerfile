@@ -29,8 +29,9 @@ COPY backend/package.json ./backend/package.json
 FROM base AS development
 
 # Install all dependencies including dev dependencies
-RUN npm ci && npm cache clean --force
-
+RUN npm --prefix /app ci --include=dev && \
+    npm cache clean --force
+    
 # Copy source code
 COPY --chown=backend:nodejs . .
 
@@ -55,7 +56,8 @@ CMD ["dumb-init", "npm", "run", "dev"]
 FROM base AS builder
 
 # Install all dependencies for building
-RUN npm ci && npm cache clean --force
+RUN npm --prefix /app ci --include=dev && \
+    npm cache clean --force
 
 # Copy source code
 COPY --chown=backend:nodejs . .
@@ -88,7 +90,7 @@ COPY backend/package.json ./backend/package.json
 # The root prepare/postinstall scripts install Husky for developer Git hooks.
 # They are not needed in the runtime image and Husky is a dev dependency.
 RUN npm pkg delete scripts.prepare scripts.postinstall && \
-    npm ci --omit=dev && \
+    npm --prefix /app ci --omit=dev && \
     npm cache clean --force
 
 # Copy built application from builder stage
