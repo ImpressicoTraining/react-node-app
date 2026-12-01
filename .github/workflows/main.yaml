@@ -54,7 +54,7 @@ jobs:
     with:
       application: React-Node
       setup_command: |
-        npm ci
+        HUSKY=0 npm install --include=dev --package-lock=false --no-audit --no-fund
       test_command: |
         npm run test:coverage
     permissions:
