@@ -58,7 +58,7 @@ COPY --chown=reactjs:nodejs . .
 RUN npm run build
 
 # Production stage with optimized nginx
-FROM nginx:1.25-alpine AS production
+FROM nginx:stable-alpine3.24 AS production
 
 # Install security updates
 RUN apk update && apk upgrade && \
