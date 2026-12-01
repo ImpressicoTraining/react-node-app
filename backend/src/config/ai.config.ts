@@ -1,7 +1,37 @@
+
 import { config } from 'dotenv';
 
 // Load environment variables
 config();
+
+// --------------------------------------------------
+// Environment variable helpers
+// --------------------------------------------------
+
+function envString(key: string, fallback: string): string {
+  return process.env[key] || fallback;
+}
+
+function optionalEnvString(key: string): string | undefined {
+  return process.env[key] || undefined;
+}
+
+function envInt(key: string, fallback: number): number {
+  return Number.parseInt(envString(key, String(fallback)), 10);
+}
+
+function envFloat(key: string, fallback: number): number {
+  return Number.parseFloat(envString(key, String(fallback)));
+}
+
+// Optional environment values
+const openaiOrganization = optionalEnvString('OPENAI_ORGANIZATION');
+const openaiBaseURL = optionalEnvString('OPENAI_BASE_URL');
+const huggingfaceApiKey = optionalEnvString('HUGGINGFACE_API_KEY');
+
+// --------------------------------------------------
+// AI Configuration interface
+// --------------------------------------------------
 
 export interface AIConfig {
   openai: {
@@ -72,9 +102,9 @@ export interface AIConfig {
   };
   trending: {
     timeWindows: {
-      shortTerm: number; // minutes
-      mediumTerm: number; // hours  
-      longTerm: number; // days
+      shortTerm: number;
+      mediumTerm: number;
+      longTerm: number;
     };
     minMentions: number;
     trendingThreshold: number;
@@ -97,102 +127,150 @@ export interface AIConfig {
   };
 }
 
+// --------------------------------------------------
+// AI Configuration
+// --------------------------------------------------
+
 export const aiConfig: AIConfig = {
   openai: {
-    apiKey: process.env['OPENAI_API_KEY'] || '',
-    organization: process.env['OPENAI_ORGANIZATION'],
-    baseURL: process.env.OPENAI_BASE_URL,
+    apiKey: envString('OPENAI_API_KEY', ''),
+
+    ...(openaiOrganization ? { organization: openaiOrganization } : {}),
+    ...(openaiBaseURL ? { baseURL: openaiBaseURL } : {}),
+
     models: {
-      text: process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small',
-      chat: process.env.OPENAI_CHAT_MODEL || 'gpt-4o-mini',
-      dimensions: parseInt(process.env.EMBEDDING_DIMENSIONS || '1536'),
+      text: envString(
+        'OPENAI_EMBEDDING_MODEL',
+        'text-embedding-3-small'
+      ),
+      chat: envString(
+        'OPENAI_CHAT_MODEL',
+        'gpt-4o-mini'
+      ),
+      dimensions: envInt('EMBEDDING_DIMENSIONS', 1536),
     },
+
     batch: {
-      size: parseInt(process.env.OPENAI_BATCH_SIZE || '50'),
-      maxTokens: parseInt(process.env.OPENAI_MAX_TOKENS || '100000'),
+      size: envInt('OPENAI_BATCH_SIZE', 50),
+      maxTokens: envInt('OPENAI_MAX_TOKENS', 100000),
     },
+
     rateLimit: {
-      requestsPerMinute: parseInt(process.env.OPENAI_RPM || '3000'),
-      tokensPerMinute: parseInt(process.env.OPENAI_TPM || '1000000'),
+      requestsPerMinute: envInt('OPENAI_RPM', 3000),
+      tokensPerMinute: envInt('OPENAI_TPM', 1000000),
     },
   },
+
   huggingface: {
-    apiKey: process.env.HUGGINGFACE_API_KEY,
+    ...(huggingfaceApiKey ? { apiKey: huggingfaceApiKey } : {}),
+
     models: {
       embedding: 'sentence-transformers/all-MiniLM-L6-v2',
       classification: 'microsoft/DialoGPT-medium',
       sentiment: 'cardiffnlp/twitter-roberta-base-sentiment-latest',
     },
   },
+
   tensorflow: {
-    modelPath: process.env.TF_MODEL_PATH || './models',
-    enableGPU: process.env.TF_ENABLE_GPU === 'true',
-    memoryLimit: parseInt(process.env.TF_MEMORY_LIMIT || '2048'),
+    modelPath: envString('TF_MODEL_PATH', './models'),
+    enableGPU: envString('TF_ENABLE_GPU', 'false') === 'true',
+    memoryLimit: envInt('TF_MEMORY_LIMIT', 2048),
   },
+
   processing: {
-    batchSize: parseInt(process.env.AI_BATCH_SIZE || '25'),
-    maxConcurrency: parseInt(process.env.AI_MAX_CONCURRENCY || '5'),
-    timeout: parseInt(process.env.AI_TIMEOUT || '30000'),
-    retryAttempts: parseInt(process.env.AI_RETRY_ATTEMPTS || '3'),
+    batchSize: envInt('AI_BATCH_SIZE', 25),
+    maxConcurrency: envInt('AI_MAX_CONCURRENCY', 5),
+    timeout: envInt('AI_TIMEOUT', 30000),
+    retryAttempts: envInt('AI_RETRY_ATTEMPTS', 3),
   },
+
   semantic: {
-    similarityThreshold: parseFloat(process.env.SIMILARITY_THRESHOLD || '0.7'),
-    maxResults: parseInt(process.env.MAX_SEARCH_RESULTS || '50'),
-    enableHybridSearch: process.env.ENABLE_HYBRID_SEARCH !== 'false',
+    similarityThreshold: envFloat('SIMILARITY_THRESHOLD', 0.7),
+    maxResults: envInt('MAX_SEARCH_RESULTS', 50),
+    enableHybridSearch:
+      envString('ENABLE_HYBRID_SEARCH', 'true') !== 'false',
+
     weightings: {
-      semantic: parseFloat(process.env.SEMANTIC_WEIGHT || '0.6'),
-      fullText: parseFloat(process.env.FULLTEXT_WEIGHT || '0.3'),
-      recency: parseFloat(process.env.RECENCY_WEIGHT || '0.1'),
+      semantic: envFloat('SEMANTIC_WEIGHT', 0.6),
+      fullText: envFloat('FULLTEXT_WEIGHT', 0.3),
+      recency: envFloat('RECENCY_WEIGHT', 0.1),
     },
   },
+
   categorization: {
-    confidenceThreshold: parseFloat(process.env.CATEGORIZATION_THRESHOLD || '0.6'),
-    maxCategories: parseInt(process.env.MAX_CATEGORIES || '3'),
-    enableMultiLabel: process.env.ENABLE_MULTI_LABEL !== 'false',
-    fallbackToKeywords: process.env.FALLBACK_TO_KEYWORDS !== 'false',
+    confidenceThreshold: envFloat('CATEGORIZATION_THRESHOLD', 0.6),
+    maxCategories: envInt('MAX_CATEGORIES', 3),
+    enableMultiLabel:
+      envString('ENABLE_MULTI_LABEL', 'true') !== 'false',
+    fallbackToKeywords:
+      envString('FALLBACK_TO_KEYWORDS', 'true') !== 'false',
   },
+
   sentiment: {
-    enableAdvanced: process.env.ENABLE_ADVANCED_SENTIMENT === 'true',
-    languages: (process.env.SENTIMENT_LANGUAGES || 'en,es,fr,de').split(','),
-    aspectBased: process.env.ASPECT_BASED_SENTIMENT === 'true',
+    enableAdvanced:
+      envString('ENABLE_ADVANCED_SENTIMENT', 'false') === 'true',
+
+    languages: envString(
+      'SENTIMENT_LANGUAGES',
+      'en,es,fr,de'
+    ).split(','),
+
+    aspectBased:
+      envString('ASPECT_BASED_SENTIMENT', 'false') === 'true',
   },
+
   recommendations: {
-    maxRecommendations: parseInt(process.env.MAX_RECOMMENDATIONS || '20'),
-    diversityFactor: parseFloat(process.env.DIVERSITY_FACTOR || '0.3'),
-    recencyWeight: parseFloat(process.env.RECENCY_WEIGHT || '0.2'),
-    popularityWeight: parseFloat(process.env.POPULARITY_WEIGHT || '0.2'),
-    personalityWeight: parseFloat(process.env.PERSONALITY_WEIGHT || '0.6'),
-    coldStartThreshold: parseInt(process.env.COLD_START_THRESHOLD || '5'),
+    maxRecommendations: envInt('MAX_RECOMMENDATIONS', 20),
+    diversityFactor: envFloat('DIVERSITY_FACTOR', 0.3),
+    recencyWeight: envFloat('RECENCY_WEIGHT', 0.2),
+    popularityWeight: envFloat('POPULARITY_WEIGHT', 0.2),
+    personalityWeight: envFloat('PERSONALITY_WEIGHT', 0.6),
+    coldStartThreshold: envInt('COLD_START_THRESHOLD', 5),
   },
+
   trending: {
     timeWindows: {
-      shortTerm: parseInt(process.env.TRENDING_SHORT_TERM || '60'), // 1 hour
-      mediumTerm: parseInt(process.env.TRENDING_MEDIUM_TERM || '24'), // 24 hours
-      longTerm: parseInt(process.env.TRENDING_LONG_TERM || '7'), // 7 days
+      shortTerm: envInt('TRENDING_SHORT_TERM', 60),
+      mediumTerm: envInt('TRENDING_MEDIUM_TERM', 24),
+      longTerm: envInt('TRENDING_LONG_TERM', 7),
     },
-    minMentions: parseInt(process.env.TRENDING_MIN_MENTIONS || '5'),
-    trendingThreshold: parseFloat(process.env.TRENDING_THRESHOLD || '2.0'),
-    decayFactor: parseFloat(process.env.TRENDING_DECAY_FACTOR || '0.9'),
+
+    minMentions: envInt('TRENDING_MIN_MENTIONS', 5),
+    trendingThreshold: envFloat('TRENDING_THRESHOLD', 2.0),
+    decayFactor: envFloat('TRENDING_DECAY_FACTOR', 0.9),
   },
+
   quality: {
-    minLength: parseInt(process.env.QUALITY_MIN_LENGTH || '100'),
-    maxLength: parseInt(process.env.QUALITY_MAX_LENGTH || '50000'),
-    readabilityWeight: parseFloat(process.env.READABILITY_WEIGHT || '0.3'),
-    grammarWeight: parseFloat(process.env.GRAMMAR_WEIGHT || '0.2'),
-    factsWeight: parseFloat(process.env.FACTS_WEIGHT || '0.3'),
-    biasWeight: parseFloat(process.env.BIAS_WEIGHT || '0.2'),
+    minLength: envInt('QUALITY_MIN_LENGTH', 100),
+    maxLength: envInt('QUALITY_MAX_LENGTH', 50000),
+    readabilityWeight: envFloat('READABILITY_WEIGHT', 0.3),
+    grammarWeight: envFloat('GRAMMAR_WEIGHT', 0.2),
+    factsWeight: envFloat('FACTS_WEIGHT', 0.3),
+    biasWeight: envFloat('BIAS_WEIGHT', 0.2),
   },
+
   duplicate: {
-    similarityThreshold: parseFloat(process.env.DUPLICATE_THRESHOLD || '0.85'),
-    contentHashEnabled: process.env.CONTENT_HASH_ENABLED !== 'false',
-    embeddingEnabled: process.env.EMBEDDING_DUPLICATE_ENABLED !== 'false',
-    titleWeight: parseFloat(process.env.TITLE_WEIGHT || '0.4'),
-    contentWeight: parseFloat(process.env.CONTENT_WEIGHT || '0.6'),
+    similarityThreshold: envFloat('DUPLICATE_THRESHOLD', 0.85),
+
+    contentHashEnabled:
+      envString('CONTENT_HASH_ENABLED', 'true') !== 'false',
+
+    embeddingEnabled:
+      envString('EMBEDDING_DUPLICATE_ENABLED', 'true') !== 'false',
+
+    titleWeight: envFloat('TITLE_WEIGHT', 0.4),
+    contentWeight: envFloat('CONTENT_WEIGHT', 0.6),
   },
 };
 
-// Validation
-export function validateAIConfig(): { valid: boolean; errors: string[] } {
+// --------------------------------------------------
+// Configuration validation
+// --------------------------------------------------
+
+export function validateAIConfig(): {
+  valid: boolean;
+  errors: string[];
+} {
   const errors: string[] = [];
 
   // Validate OpenAI configuration
@@ -214,10 +292,11 @@ export function validateAIConfig(): { valid: boolean; errors: string[] } {
   }
 
   // Validate semantic search weights
-  const totalWeight = aiConfig.semantic.weightings.semantic + 
-                     aiConfig.semantic.weightings.fullText + 
-                     aiConfig.semantic.weightings.recency;
-  
+  const totalWeight =
+    aiConfig.semantic.weightings.semantic +
+    aiConfig.semantic.weightings.fullText +
+    aiConfig.semantic.weightings.recency;
+
   if (Math.abs(totalWeight - 1.0) > 0.01) {
     errors.push('Semantic search weightings must sum to 1.0');
   }
@@ -228,11 +307,15 @@ export function validateAIConfig(): { valid: boolean; errors: string[] } {
   };
 }
 
-// Environment template for .env file
+// --------------------------------------------------
+// Environment template
+// --------------------------------------------------
+
 export const envTemplate = `
 # AI/ML Configuration
 OPENAI_API_KEY=your_openai_api_key_here
 OPENAI_ORGANIZATION=your_openai_org_id (optional)
+OPENAI_BASE_URL=
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 OPENAI_CHAT_MODEL=gpt-4o-mini
 EMBEDDING_DIMENSIONS=1536
