@@ -1,17 +1,17 @@
 # Multi-stage Dockerfile for Fullstack Backend API
 # Base image with specific Node.js version for consistency
-FROM node:22-alpine AS base
+FROM node:22-bookworm-slim AS base
 
-# Install security updates and required system dependencies
-RUN apk update && apk upgrade && \
-    apk add --no-cache \
+# Use Debian/glibc for native Node modules such as TensorFlow.
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
         dumb-init \
         curl \
         ca-certificates \
         python3 \
         make \
         g++ && \
-    rm -rf /var/cache/apk/*
+    rm -rf /var/lib/apt/lists/*
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \
@@ -66,15 +66,17 @@ COPY --chown=backend:nodejs . .
 RUN npm run build
 
 # Production stage
-FROM node:22-alpine AS production
+FROM node:22-bookworm-slim AS production
 
-# Install security updates and runtime dependencies
-RUN apk update && apk upgrade && \
-    apk add --no-cache \
+# Runtime libraries required by the native TensorFlow Node binding.
+RUN apt-get update && apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
         dumb-init \
         curl \
-        ca-certificates && \
-    rm -rf /var/cache/apk/*
+        ca-certificates \
+        libstdc++6 \
+        libgomp1 && \
+    rm -rf /var/lib/apt/lists/*
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \
