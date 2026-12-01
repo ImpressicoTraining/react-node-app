@@ -99,8 +99,8 @@ export interface AIConfig {
 
 export const aiConfig: AIConfig = {
   openai: {
-    apiKey: process.env.OPENAI_API_KEY || '',
-    organization: process.env.OPENAI_ORGANIZATION,
+    apiKey: process.env['OPENAI_API_KEY'] || '',
+    organization: process.env['OPENAI_ORGANIZATION'],
     baseURL: process.env.OPENAI_BASE_URL,
     models: {
       text: process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small',
