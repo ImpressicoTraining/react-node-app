@@ -19,7 +19,7 @@ WORKDIR /app
 
 # Copy package files first for better layer caching
 # Copy root and workspace manifests first so npm ci installs each workspace's dependencies.
-COPY package*.json ./
+COPY package.json package-lock.json ./
 COPY frontend/package.json ./frontend/package.json
 COPY backend/package.json ./backend/package.json
 
