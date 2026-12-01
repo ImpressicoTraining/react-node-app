@@ -27,7 +27,7 @@ COPY backend/package.json ./backend/package.json
 FROM base AS development
 
 # Install all dependencies including dev dependencies
-RUN npm ci && npm cache clean --force
+RUN HUSKY=0 npm install --include=dev --package-lock=false --no-audit --no-fund && npm cache clean --force
 
 # Copy source code
 COPY --chown=reactjs:nodejs . .
@@ -49,7 +49,7 @@ CMD ["dumb-init", "npm", "run", "dev", "--", "--host", "0.0.0.0"]
 FROM base AS builder
 
 # Install all dependencies for building
-RUN npm ci && npm cache clean --force
+RUN HUSKY=0 npm install --include=dev --package-lock=false --no-audit --no-fund && npm cache clean --force
 
 # Copy source code
 COPY --chown=reactjs:nodejs . .
