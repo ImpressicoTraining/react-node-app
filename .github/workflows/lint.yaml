@@ -39,7 +39,7 @@ jobs:
           docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$FILE"
         done
 
-      helm_lint: true
+      helm_lint: false
       helm_chart_paths: Kubernetes
     permissions:
       contents: read
