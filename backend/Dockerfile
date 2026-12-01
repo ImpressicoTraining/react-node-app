@@ -21,7 +21,7 @@ RUN addgroup -g 1001 -S nodejs && \
 WORKDIR /app
 
 # Copy root and workspace manifests first so npm ci installs each workspace's dependencies.
-COPY package*.json ./
+COPY package.json package-lock.json ./
 COPY frontend/package.json ./frontend/package.json
 COPY backend/package.json ./backend/package.json
 
