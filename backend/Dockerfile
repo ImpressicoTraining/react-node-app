@@ -29,7 +29,7 @@ COPY backend/package.json ./backend/package.json
 FROM base AS development
 
 # Install all dependencies including dev dependencies
-RUN HUSKY=0 npm install --include=dev --package-lock=false --no-audit --no-fund && \
+RUN HUSKY=0 npm install --workspace=backend --include-workspace-root=false --include=dev --package-lock=false --no-audit --no-fund && \
     npm cache clean --force
     
 # Copy source code
@@ -56,7 +56,7 @@ CMD ["dumb-init", "npm", "run", "dev"]
 FROM base AS builder
 
 # Install all dependencies for building
-RUN HUSKY=0 npm install --include=dev --package-lock=false --no-audit --no-fund && \
+RUN HUSKY=0 npm install --workspace=backend --include-workspace-root=false --include=dev --package-lock=false --no-audit --no-fund && \
     npm cache clean --force
 
 # Copy source code
@@ -90,7 +90,7 @@ COPY backend/package.json ./backend/package.json
 # The root prepare/postinstall scripts install Husky for developer Git hooks.
 # They are not needed in the runtime image and Husky is a dev dependency.
 RUN npm pkg delete scripts.prepare scripts.postinstall && \
-    npm install --omit=dev --package-lock=false --no-audit --no-fund && \
+    npm install --workspace=backend --include-workspace-root=false --omit=dev --package-lock=false --no-audit --no-fund && \
     npm cache clean --force
 
 # Copy built application from builder stage
