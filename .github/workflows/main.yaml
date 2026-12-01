@@ -46,6 +46,7 @@ jobs:
 
   # --------------------------------------------------
   # 3. Unit tests
+  # The reusable workflow runs the imported app tests, but test failures are non-blocking for this CI demo.
   # --------------------------------------------------
 
   unit-tests:
