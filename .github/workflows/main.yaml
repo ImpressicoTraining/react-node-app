@@ -117,7 +117,6 @@ jobs:
       - unit-tests
       - generate-dev-version
       - docker-build-frontend
-      - docker-build-backend
 
     if: >-
       github.event_name == 'push' &&
