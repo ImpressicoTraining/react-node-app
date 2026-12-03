@@ -105,34 +105,6 @@ jobs:
     permissions:
       contents: read
 
-  # --------------------------------------------------
-  # 6. Build and scan backend image
-  # --------------------------------------------------
-
-  docker-build-backend:
-    name: Docker Build and Security Scan - Backend
-    needs:
-      - generate-dev-version
-    if: |
-      always() &&
-      (
-        github.event_name == 'pull_request' ||
-        github.event_name == 'workflow_dispatch' ||
-        (
-          github.event_name == 'push' &&
-          github.ref == 'refs/heads/main' &&
-          needs.generate-dev-version.result == 'success'
-        )
-      )
-    uses: ImpressicoTraining/common-workflows/.github/workflows/docker-build.yaml@main
-    with:
-      application: backend
-      image_name: impressicotraining/react-node-backend
-      image_tag: ${{ github.event_name == 'push' && needs.generate-dev-version.outputs.version || format('ci-{0}-{1}', github.run_number, github.sha) }}
-      upload_image_artifact: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-      artifact_name: react-node-backend-image
-    permissions:
-      contents: read
 
   # --------------------------------------------------
   # 7. Create and push version tag
