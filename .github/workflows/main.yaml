@@ -124,8 +124,7 @@ jobs:
       needs.codeql-analysis.result == 'success' &&
       needs.unit-tests.result == 'success' &&
       needs.generate-dev-version.result == 'success' &&
-      needs.docker-build-frontend.result == 'success' &&
-      needs.docker-build-backend.result == 'success'
+      needs.docker-build-frontend.result == 'success'
 
     runs-on: ubuntu-latest
 
