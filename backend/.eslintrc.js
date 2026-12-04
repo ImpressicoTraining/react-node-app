@@ -1,3 +1,4 @@
+
 module.exports = {
   parser: '@typescript-eslint/parser',
   parserOptions: {
@@ -9,7 +10,7 @@ module.exports = {
     '@typescript-eslint',
     'import',
     'security',
-    'n'
+    'n',
   ],
   extends: [
     'eslint:recommended',
@@ -18,19 +19,19 @@ module.exports = {
     'plugin:import/recommended',
     'plugin:import/typescript',
     'plugin:security/recommended-legacy',
-    'plugin:node/recommended',
+    'plugin:n/recommended',
   ],
   root: true,
   env: {
     node: true,
     es6: true,
-    jest: true
+    jest: true,
   },
   ignorePatterns: [
     'dist',
     'node_modules',
     'coverage',
-    '*.config.js'
+    '*.config.js',
   ],
   rules: {
     // TypeScript specific rules
@@ -49,8 +50,11 @@ module.exports = {
     '@typescript-eslint/no-non-null-assertion': 'error',
     '@typescript-eslint/strict-boolean-expressions': 'error',
     '@typescript-eslint/prefer-readonly': 'error',
-    '@typescript-eslint/no-magic-numbers': ['warn', { ignore: [0, 1, -1, 200, 201, 400, 401, 403, 404, 500] }],
-    
+    '@typescript-eslint/no-magic-numbers': [
+      'warn',
+      { ignore: [0, 1, -1, 200, 201, 400, 401, 403, 404, 500] },
+    ],
+
     // Import rules
     'import/order': [
       'error',
@@ -61,38 +65,38 @@ module.exports = {
           'internal',
           'parent',
           'sibling',
-          'index'
+          'index',
         ],
         'newlines-between': 'always',
-        alphabetize: { order: 'asc', caseInsensitive: true }
-      }
+        alphabetize: { order: 'asc', caseInsensitive: true },
+      },
     ],
     'import/no-duplicates': 'error',
     'import/no-unused-modules': 'error',
     'import/no-unresolved': 'error',
     'import/no-cycle': 'error',
     'import/no-self-import': 'error',
-    
+
     // Security rules
     'security/detect-object-injection': 'error',
-    'security/detect-non-literal-regexp': 'error', 
+    'security/detect-non-literal-regexp': 'error',
     'security/detect-non-literal-fs-filename': 'warn',
     'security/detect-eval-with-expression': 'error',
     'security/detect-pseudoRandomBytes': 'error',
     'security/detect-possible-timing-attacks': 'warn',
     'security/detect-unsafe-regex': 'error',
-    
-    // Node.js specific rules
-    'node/no-unsupported-features/es-syntax': 'off', // Using TypeScript
-    'node/no-missing-import': 'off', // TypeScript handles this
-    'node/no-unpublished-import': 'off',
-    'node/prefer-global/process': ['error', 'always'],
-    'node/prefer-global/console': ['error', 'always'],
-    'node/prefer-promises/dns': 'error',
-    'node/prefer-promises/fs': 'error',
-    'node/no-process-exit': 'error',
-    'node/no-sync': 'warn',
-    
+
+    // Node.js specific rules (eslint-plugin-n)
+    'n/no-unsupported-features/es-syntax': 'off', // Using TypeScript
+    'n/no-missing-import': 'off', // TypeScript handles this
+    'n/no-unpublished-import': 'off',
+    'n/prefer-global/process': ['error', 'always'],
+    'n/prefer-global/console': ['error', 'always'],
+    'n/prefer-promises/dns': 'error',
+    'n/prefer-promises/fs': 'error',
+    'n/no-process-exit': 'error',
+    'n/no-sync': 'warn',
+
     // General code quality
     'no-console': ['warn', { allow: ['warn', 'error'] }],
     'no-debugger': 'error',
@@ -109,12 +113,12 @@ module.exports = {
     'prefer-destructuring': ['error', { object: true, array: false }],
     'spaced-comment': ['error', 'always'],
     'yoda': 'error',
-    
+
     // Error handling
     'require-await': 'off', // Using TypeScript version
     'no-throw-literal': 'error',
     'prefer-promise-reject-errors': 'error',
-    
+
     // Performance
     'no-await-in-loop': 'warn',
     'no-return-await': 'off', // Using TypeScript version
@@ -126,23 +130,23 @@ module.exports = {
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/no-magic-numbers': 'off',
         'no-console': 'off',
-        'security/detect-object-injection': 'off'
-      }
+        'security/detect-object-injection': 'off',
+      },
     },
     {
       files: ['scripts/**/*.ts', 'tools/**/*.ts'],
       rules: {
         'no-console': 'off',
-        'node/no-process-exit': 'off'
-      }
-    }
+        'n/no-process-exit': 'off',
+      },
+    },
   ],
   settings: {
     'import/resolver': {
       typescript: {
         alwaysTryTypes: true,
-        project: './tsconfig.json'
-      }
-    }
-  }
+        project: './tsconfig.json',
+      },
+    },
+  },
 };
