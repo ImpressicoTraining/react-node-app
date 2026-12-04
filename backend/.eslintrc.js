@@ -9,7 +9,7 @@ module.exports = {
     '@typescript-eslint',
     'import',
     'security',
-    'node'
+    'n'
   ],
   extends: [
     'eslint:recommended',
