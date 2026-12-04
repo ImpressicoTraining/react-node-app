@@ -49,8 +49,15 @@ CMD ["dumb-init", "npm", "run", "dev", "--", "--host", "0.0.0.0"]
 FROM base AS builder
 
 # Install all dependencies for building
-RUN HUSKY=0 npm install --workspace=frontend --include-workspace-root=false --include=dev --package-lock=false --no-audit --no-fund && npm cache clean --force
-
+RUN npm install --workspace=frontend \
+    --include-workspace-root=false \
+    --include=dev \
+    --package-lock=false \
+    --no-audit \
+    --no-fund \
+    --ignore-scripts \
+    && npm cache clean --force
+    
 # Copy source code
 COPY --chown=reactjs:nodejs . .
 
