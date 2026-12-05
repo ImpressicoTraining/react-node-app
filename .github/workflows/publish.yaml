@@ -114,7 +114,7 @@ jobs:
 
     steps:
       - name: Download frontend build metadata
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: frontend-build-metadata
           path: frontend-metadata
@@ -181,7 +181,7 @@ jobs:
 
     steps:
       - name: Download frontend image artifact
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: react-node-frontend-image
           path: image-artifact
